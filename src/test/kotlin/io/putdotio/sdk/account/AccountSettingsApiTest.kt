@@ -5,6 +5,7 @@ import io.putdotio.sdk.PutioConfig
 import io.putdotio.sdk.errors.PutioOperationErrorReason
 import io.putdotio.sdk.errors.PutioOperationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import kotlin.test.Test
@@ -33,6 +34,7 @@ class AccountSettingsApiTest {
                             sortBy = "NAME_ASC",
                             diagnosticsEnabled = false,
                             productAnalyticsEnabled = false,
+                            playedThresholdPercent = 80,
                         ),
                     )
                 }
@@ -43,10 +45,24 @@ class AccountSettingsApiTest {
             assertEquals("application/json; charset=utf-8", request.headers["Content-Type"])
             assertEquals(
                 """{"history_enabled":false,"hide_subtitles":true,"sort_by":"NAME_ASC","use_start_from":true,""" +
-                    """"diagnostics_enabled":false,"product_analytics_enabled":false}""",
+                    """"diagnostics_enabled":false,"product_analytics_enabled":false,"played_threshold_percent":80}""",
                 request.body!!.utf8(),
             )
         }
+
+    @Test
+    fun `settings patch rejects a played threshold outside 0 to 100`() {
+        AccountSettingsPatch(playedThresholdPercent = 0)
+        AccountSettingsPatch(playedThresholdPercent = 100)
+        assertFailsWith<IllegalArgumentException> { AccountSettingsPatch(playedThresholdPercent = -1) }
+        assertFailsWith<IllegalArgumentException> { AccountSettingsPatch(playedThresholdPercent = 101) }
+    }
+
+    @Test
+    fun `settings default the played threshold to 90 when put io omits it`() {
+        val settings = Json { ignoreUnknownKeys = true }.decodeFromString(AccountSettings.serializer(), """{"sort_by":"NAME_ASC"}""")
+        assertEquals(90, settings.playedThresholdPercent)
+    }
 
     @Test
     fun `saveSettings maps every known account error with typed operation context`() =

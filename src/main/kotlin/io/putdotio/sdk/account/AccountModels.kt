@@ -47,6 +47,7 @@ public data class AccountSettings(
     // Defaults mirror the backend: diagnostics opt-out, product analytics opt-in.
     @SerialName("diagnostics_enabled") public val diagnosticsEnabled: Boolean = true,
     @SerialName("product_analytics_enabled") public val productAnalyticsEnabled: Boolean = false,
+    @SerialName("played_threshold_percent") public val playedThresholdPercent: Int = 90,
 ) {
     @Deprecated("Use useStartFrom; the canonical account setting is use_start_from")
     public val startFrom: Boolean
@@ -129,7 +130,14 @@ public data class AccountSettingsPatch(
     @SerialName("use_start_from") public val useStartFrom: Boolean? = null,
     @SerialName("diagnostics_enabled") public val diagnosticsEnabled: Boolean? = null,
     @SerialName("product_analytics_enabled") public val productAnalyticsEnabled: Boolean? = null,
-) : AccountSettingsUpdate
+    @SerialName("played_threshold_percent") public val playedThresholdPercent: Int? = null,
+) : AccountSettingsUpdate {
+    init {
+        require(playedThresholdPercent == null || playedThresholdPercent in 0..100) {
+            "playedThresholdPercent must be between 0 and 100"
+        }
+    }
+}
 
 @Serializable
 public data class AccountUsernameUpdate(

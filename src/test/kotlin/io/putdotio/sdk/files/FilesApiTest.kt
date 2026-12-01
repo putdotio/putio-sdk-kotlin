@@ -999,6 +999,50 @@ class FilesApiTest {
         }
 
     @Test
+    fun `get requests media metadata for audio duration`() =
+        withServer { server ->
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .body(
+                        """
+                        {
+                          "status": "OK",
+                          "file": {
+                            "id": 11,
+                            "name": "Song.mp3",
+                            "size": 123,
+                            "created_at": "2026-04-20T10:00:00Z",
+                            "file_type": "AUDIO",
+                            "media_metadata": {"duration": 215.5}
+                          }
+                        }
+                        """.trimIndent(),
+                    ).build(),
+            )
+
+            val file =
+                runBlocking {
+                    PutioClient(
+                        PutioConfig(
+                            accessToken = "token",
+                            baseUrl = server.url("/v2/").toString(),
+                        ),
+                    ).use { sdk ->
+                        sdk.files.get(
+                            fileId = 11,
+                            query = FileDetailsQuery(startFrom = false, videoMetadata = true, mediaMetadata = true),
+                        )
+                    }
+                }
+
+            val request = server.takeRequest()
+            assertEquals("/v2/files/11?video_metadata=1&media_metadata=1", request.target)
+            assertEquals(PutioVideoMetadata(duration = 215.5), file.mediaMetadata)
+            assertEquals(null, file.videoMetadata)
+        }
+
+    @Test
     fun `getStartFrom decodes numeric offset`() =
         withServer { server ->
             server.enqueue(

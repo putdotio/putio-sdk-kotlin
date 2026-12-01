@@ -130,6 +130,7 @@ class AccountApiTest {
                             "dont_autoselect_subtitles": false,
                             "diagnostics_enabled": false,
                             "product_analytics_enabled": true,
+                            "played_threshold_percent": 75,
                             "support_widget_enabled": false
                           }
                         }
@@ -156,6 +157,7 @@ class AccountApiTest {
                     assertEquals(true, settings.hideSubtitles)
                     assertEquals(false, settings.diagnosticsEnabled)
                     assertEquals(true, settings.productAnalyticsEnabled)
+                    assertEquals(75, settings.playedThresholdPercent)
                 }
             }
 

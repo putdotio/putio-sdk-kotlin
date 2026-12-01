@@ -112,6 +112,9 @@ default, so the API signs no URLs the caller does not read. Opt in per call:
 sdk.files.get(fileId, FileDetailsQuery(mp4Size = true, streamUrl = true, mp4StreamUrl = true))
 ```
 
+For a duration, request `videoMetadata` on video and `mediaMetadata` on audio.
+put.io drops `videoMetadata` from the response when both are set.
+
 A client that sends headers, such as a download cache that persists its URLs,
 can keep the token out of the URL. The `*Request` builders return a token-free
 URL on `PutioConfig.baseUrl` and the download token as an `Authorization` header:
