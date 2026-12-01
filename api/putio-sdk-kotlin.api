@@ -340,12 +340,13 @@ public final class io/putdotio/sdk/account/AccountPasswordUpdate$Companion {
 
 public final class io/putdotio/sdk/account/AccountSettings {
 	public static final field Companion Lio/putdotio/sdk/account/AccountSettings$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZ)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZI)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Z
 	public final fun component11 ()Z
 	public final fun component12 ()Z
+	public final fun component13 ()I
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Z
 	public final fun component4 ()Z
@@ -354,14 +355,15 @@ public final class io/putdotio/sdk/account/AccountSettings {
 	public final fun component7 ()Z
 	public final fun component8 ()Z
 	public final fun component9 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZ)Lio/putdotio/sdk/account/AccountSettings;
-	public static synthetic fun copy$default (Lio/putdotio/sdk/account/AccountSettings;Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZILjava/lang/Object;)Lio/putdotio/sdk/account/AccountSettings;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZI)Lio/putdotio/sdk/account/AccountSettings;
+	public static synthetic fun copy$default (Lio/putdotio/sdk/account/AccountSettings;Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZIILjava/lang/Object;)Lio/putdotio/sdk/account/AccountSettings;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDiagnosticsEnabled ()Z
 	public final fun getDontAutoselectSubtitles ()Z
 	public final fun getHideSubtitles ()Z
 	public final fun getHistoryEnabled ()Z
 	public final fun getNextEpisode ()Z
+	public final fun getPlayedThresholdPercent ()I
 	public final fun getProductAnalyticsEnabled ()Z
 	public final fun getShowOptimisticUsage ()Z
 	public final fun getSortBy ()Ljava/lang/String;
@@ -392,10 +394,11 @@ public final class io/putdotio/sdk/account/AccountSettings$Companion {
 public final class io/putdotio/sdk/account/AccountSettingsPatch : io/putdotio/sdk/account/AccountSettingsUpdate {
 	public static final field Companion Lio/putdotio/sdk/account/AccountSettingsPatch$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Boolean;
 	public final fun component10 ()Ljava/lang/Boolean;
+	public final fun component11 ()Ljava/lang/Integer;
 	public final fun component2 ()Ljava/lang/Boolean;
 	public final fun component3 ()Ljava/lang/Boolean;
 	public final fun component4 ()Ljava/lang/Boolean;
@@ -404,13 +407,14 @@ public final class io/putdotio/sdk/account/AccountSettingsPatch : io/putdotio/sd
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/Boolean;
 	public final fun component9 ()Ljava/lang/Boolean;
-	public final fun copy (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lio/putdotio/sdk/account/AccountSettingsPatch;
-	public static synthetic fun copy$default (Lio/putdotio/sdk/account/AccountSettingsPatch;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lio/putdotio/sdk/account/AccountSettingsPatch;
+	public final fun copy (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;)Lio/putdotio/sdk/account/AccountSettingsPatch;
+	public static synthetic fun copy$default (Lio/putdotio/sdk/account/AccountSettingsPatch;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Integer;ILjava/lang/Object;)Lio/putdotio/sdk/account/AccountSettingsPatch;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDiagnosticsEnabled ()Ljava/lang/Boolean;
 	public final fun getDontAutoselectSubtitles ()Ljava/lang/Boolean;
 	public final fun getHideSubtitles ()Ljava/lang/Boolean;
 	public final fun getHistoryEnabled ()Ljava/lang/Boolean;
+	public final fun getPlayedThresholdPercent ()Ljava/lang/Integer;
 	public final fun getProductAnalyticsEnabled ()Ljava/lang/Boolean;
 	public final fun getShowOptimisticUsage ()Ljava/lang/Boolean;
 	public final fun getSortBy ()Ljava/lang/String;
@@ -1147,23 +1151,27 @@ public final class io/putdotio/sdk/files/FileDeleteResult$Companion {
 
 public final class io/putdotio/sdk/files/FileDetailsQuery {
 	public fun <init> ()V
-	public fun <init> (ZZZZZZ)V
-	public synthetic fun <init> (ZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZZZZZZZZ)V
+	public synthetic fun <init> (ZZZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Z
 	public final fun component3 ()Z
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Z
-	public final fun copy (ZZZZZZ)Lio/putdotio/sdk/files/FileDetailsQuery;
-	public static synthetic fun copy$default (Lio/putdotio/sdk/files/FileDetailsQuery;ZZZZZZILjava/lang/Object;)Lio/putdotio/sdk/files/FileDetailsQuery;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun copy (ZZZZZZZZ)Lio/putdotio/sdk/files/FileDetailsQuery;
+	public static synthetic fun copy$default (Lio/putdotio/sdk/files/FileDetailsQuery;ZZZZZZZZILjava/lang/Object;)Lio/putdotio/sdk/files/FileDetailsQuery;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMediaInfo ()Z
+	public final fun getMediaMetadata ()Z
 	public final fun getMp4Size ()Z
 	public final fun getMp4Status ()Z
 	public final fun getMp4StreamUrl ()Z
 	public final fun getStartFrom ()Z
 	public final fun getStreamUrl ()Z
+	public final fun getVideoMetadata ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1958,8 +1966,8 @@ public final class io/putdotio/sdk/files/PutioCredentialUrl$Companion {
 
 public final class io/putdotio/sdk/files/PutioFile {
 	public static final field Companion Lio/putdotio/sdk/files/PutioFile$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J
 	public final fun component10 ()Z
 	public final fun component11 ()Z
@@ -1974,6 +1982,7 @@ public final class io/putdotio/sdk/files/PutioFile {
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component20 ()Lio/putdotio/sdk/files/PutioMediaInfo;
 	public final fun component21 ()Ljava/lang/String;
+	public final fun component22 ()Lio/putdotio/sdk/files/PutioVideoMetadata;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/Long;
 	public final fun component5 ()J
@@ -1981,8 +1990,8 @@ public final class io/putdotio/sdk/files/PutioFile {
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8-BvVtBow ()Ljava/lang/String;
 	public final fun component9-NwKDIfw ()Ljava/lang/String;
-	public final fun copy-jUhRMw0 (JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;)Lio/putdotio/sdk/files/PutioFile;
-	public static synthetic fun copy-jUhRMw0$default (Lio/putdotio/sdk/files/PutioFile;JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;ILjava/lang/Object;)Lio/putdotio/sdk/files/PutioFile;
+	public final fun copy-mP29rVU (JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;)Lio/putdotio/sdk/files/PutioFile;
+	public static synthetic fun copy-mP29rVU$default (Lio/putdotio/sdk/files/PutioFile;JLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;Lio/putdotio/sdk/files/PutioMediaInfo;Ljava/lang/String;Lio/putdotio/sdk/files/PutioVideoMetadata;ILjava/lang/Object;)Lio/putdotio/sdk/files/PutioFile;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContentType ()Ljava/lang/String;
 	public final fun getCreatedAt ()Ljava/lang/String;
@@ -1991,6 +2000,7 @@ public final class io/putdotio/sdk/files/PutioFile {
 	public final fun getIcon ()Ljava/lang/String;
 	public final fun getId ()J
 	public final fun getMediaInfo ()Lio/putdotio/sdk/files/PutioMediaInfo;
+	public final fun getMediaMetadata ()Lio/putdotio/sdk/files/PutioVideoMetadata;
 	public final fun getMp4Size ()Ljava/lang/Long;
 	public final fun getMp4StreamUrl ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;

@@ -195,6 +195,8 @@ public data class PutioFile(
     @SerialName("media_info") public val mediaInfo: PutioMediaInfo? = null,
     /** The MIME type put.io detected, such as `video/mp4`; folders report `application/x-directory`. */
     @SerialName("content_type") public val contentType: String? = null,
+    /** Duration for audio; also codec and dimensions for video. put.io omits [videoMetadata] when both are requested. */
+    @SerialName("media_metadata") public val mediaMetadata: PutioVideoMetadata? = null,
 )
 
 @Serializable
@@ -313,11 +315,15 @@ public data class FileDetailsQuery(
     public val mp4StreamUrl: Boolean = false,
     public val mp4Status: Boolean = false,
     public val mediaInfo: Boolean = false,
+    public val videoMetadata: Boolean = false,
+    public val mediaMetadata: Boolean = false,
 )
 
 internal fun FileDetailsQuery.toQueryMap(): Map<String, String> =
     buildMap {
         if (mediaInfo) put("media_info", "1")
+        if (videoMetadata) put("video_metadata", "1")
+        if (mediaMetadata) put("media_metadata", "1")
         if (mp4Size) put("mp4_size", "1")
         if (mp4Status) put("mp4_status", "1")
         if (startFrom) put("start_from", "1")
