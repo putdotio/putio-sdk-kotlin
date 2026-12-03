@@ -176,6 +176,17 @@ a track outside the requested languages. See
 [PlaybackModels.kt](./src/main/kotlin/io/putdotio/sdk/files/PlaybackModels.kt)
 for full playback model KDoc.
 
+`playbackState` derives a file's played state without a client. Switch on the
+result instead of reading `startFrom`:
+
+```kotlin
+when (playbackState(file.startFrom, settings.playedThresholdPercent)) {
+    PlaybackState.Unplayed -> Unit
+    is PlaybackState.Started -> showStartedMark()
+    PlaybackState.Played -> showPlayedMark()
+}
+```
+
 ## Authentication
 
 ### OAuth Login URL

@@ -1845,6 +1845,38 @@ public final class io/putdotio/sdk/files/PlaybackSourceKind : java/lang/Enum {
 	public static fun values ()[Lio/putdotio/sdk/files/PlaybackSourceKind;
 }
 
+public abstract interface class io/putdotio/sdk/files/PlaybackState {
+}
+
+public final class io/putdotio/sdk/files/PlaybackState$Played : io/putdotio/sdk/files/PlaybackState {
+	public static final field INSTANCE Lio/putdotio/sdk/files/PlaybackState$Played;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/putdotio/sdk/files/PlaybackState$Started : io/putdotio/sdk/files/PlaybackState {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Lio/putdotio/sdk/files/PlaybackState$Started;
+	public static synthetic fun copy$default (Lio/putdotio/sdk/files/PlaybackState$Started;JILjava/lang/Object;)Lio/putdotio/sdk/files/PlaybackState$Started;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPosition ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/putdotio/sdk/files/PlaybackState$Unplayed : io/putdotio/sdk/files/PlaybackState {
+	public static final field INSTANCE Lio/putdotio/sdk/files/PlaybackState$Unplayed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/putdotio/sdk/files/PlaybackStateKt {
+	public static final fun playbackState (Ljava/lang/Double;Ljava/lang/Integer;)Lio/putdotio/sdk/files/PlaybackState;
+}
+
 public final class io/putdotio/sdk/files/PlaybackStreamFormat : java/lang/Enum {
 	public static final field HLS Lio/putdotio/sdk/files/PlaybackStreamFormat;
 	public static final field PROGRESSIVE Lio/putdotio/sdk/files/PlaybackStreamFormat;
