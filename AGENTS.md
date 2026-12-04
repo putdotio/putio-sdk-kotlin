@@ -27,4 +27,4 @@
 
 ## Delivery
 
-PRs squash-merge to `main`, and the squash commit type drives Maven Central releases ([Releases](./CONTRIBUTING.md#releases)). Do not squash-merge a `Revert "…"` commit unless a patch release is intended (semantic-release treats `Revert` as a patch, and Central never removes a release). Never delete or re-push a `v*` tag.
+PRs squash-merge to `main`; read [Releases](./CONTRIBUTING.md#releases) before merging reverts or touching `v*` tags.
