@@ -23,7 +23,7 @@
 - Docs only: `./gradlew markdownCheck`. It does not check links; confirm the commands and links you name resolve.
 - Source change: `./gradlew verify`.
 - API behavior `MockWebServer` cannot prove: `./gradlew liveTest`, inside the [live safety rules](./CONTRIBUTING.md#live-safety-rules).
-- Public surface putio-android uses: build that app against this checkout by setting `putioSdkKotlinPath` in its `local.properties`.
+- Public surface putio-android uses: build that app against this checkout by setting `putioSdkKotlinPath` in its `local.properties` and passing `--dependency-verification=lenient`; its checksums do not cover this repo's build plugins.
 
 ## Delivery
 
