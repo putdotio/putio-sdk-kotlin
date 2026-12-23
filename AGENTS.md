@@ -27,4 +27,4 @@
 
 ## Delivery
 
-PRs squash-merge to `main`; read [Releases](./CONTRIBUTING.md#releases) before merging reverts or touching `v*` tags.
+PRs squash-merge to `main`.
