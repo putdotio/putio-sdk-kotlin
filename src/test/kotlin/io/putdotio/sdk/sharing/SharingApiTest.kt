@@ -330,8 +330,8 @@ class SharingApiTest {
             val share = runBlocking { client(server).use { it.sharing.publicShares.create(fileId = 5) } }
 
             assertEquals(21L, share.id)
-            assertEquals("secret-token", share.token.value)
-            assertEquals("secret-push-token", share.pushToken.value)
+            assertEquals("secret-token-21", share.token.value)
+            assertEquals("secret-push-token-21", share.pushToken.value)
             assertEquals(PublicShareFile(id = 5, name = "Movie.mkv", fileType = PutioFileType.VIDEO), share.userFile)
             assertEquals("altay", share.owner.name)
             assertFalse(share.toString().contains("secret"))
@@ -350,6 +350,8 @@ class SharingApiTest {
             val shares = runBlocking { client(server).use { it.sharing.publicShares.list() } }
 
             assertEquals(listOf(21L, 22L), shares.map { it.id })
+            assertEquals(listOf("secret-token-21", "secret-token-22"), shares.map { it.token.value })
+            assertEquals(listOf("secret-push-token-21", "secret-push-token-22"), shares.map { it.pushToken.value })
             val request = server.takeRequest()
             assertEquals("GET", request.method)
             assertEquals("/v2/public_share/list", request.target)
@@ -498,8 +500,8 @@ class SharingApiTest {
         """
         {
           "id": $id,
-          "token": "secret-token",
-          "push_token": "secret-push-token",
+          "token": "secret-token-$id",
+          "push_token": "secret-push-token-$id",
           "created_at": "2026-09-01T10:00:00",
           "expiration_date": "2026-10-01T10:00:00",
           "owner": {"name": "altay"},
