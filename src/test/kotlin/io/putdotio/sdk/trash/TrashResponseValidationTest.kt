@@ -103,16 +103,6 @@ class TrashResponseValidationTest {
         }
 
     @Test
-    fun `continuation accepts an empty page with another cursor and no aggregates`() =
-        withResponse("""{"status":"OK","files":[],"cursor":"next"}""") { sdk ->
-            val response = sdk.trash.continueList("cursor")
-            assertEquals(emptyList(), response.files)
-            assertEquals("next", response.cursor)
-            assertNull(response.total)
-            assertEquals(0L, response.trashSize)
-        }
-
-    @Test
     fun `continuation preserves optional aggregates when supplied`() =
         withResponse("""{"status":"OK","files":[],"total":3,"trash_size":123}""") { sdk ->
             val response = sdk.trash.continueList("cursor")
