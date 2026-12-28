@@ -49,9 +49,10 @@ class CursorContinuationLiveTest {
 
     @Test
     @org.junit.jupiter.api.Tag("error-path")
+    @org.junit.jupiter.api.Tag("putemu")
     fun `invalid cursors retain continuation operation context`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 assertContinuationFailure("files", "continueList") {
                     sdk.files.continueList("invalid")
                 }

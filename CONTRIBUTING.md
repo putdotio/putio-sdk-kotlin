@@ -20,7 +20,7 @@ Install a Java `21` runtime and Node `^20.19.0` or `>=22.12.0` (for `oxfmt`).
 - The coverage floor and task graph live in [build.gradle.kts](./build.gradle.kts).
 - [CI](./.github/workflows/ci.yml) also checks relative Markdown links and anchors, which `verify` does not.
 
-`putemuTest` starts a fresh [putemu](https://github.com/putdotio/putio-emulator/releases/tag/v0.11.0)
+`putemuTest` starts a fresh [putemu](https://github.com/putdotio/homebrew-tap/releases/tag/putemu-v0.11.0)
 on loopback for each test. It ignores live credentials and `.env` files.
 
 ## Live environment
