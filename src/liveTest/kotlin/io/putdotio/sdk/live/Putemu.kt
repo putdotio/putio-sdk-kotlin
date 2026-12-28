@@ -21,7 +21,8 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
     try {
-        val startup = Json.parseToJsonElement(process.inputStream.bufferedReader().readLine()).jsonObject
+        val line = checkNotNull(process.inputStream.bufferedReader().readLine()) { "putemu exited before startup" }
+        val startup = Json.parseToJsonElement(line).jsonObject
         val origin = startup.getValue("url").jsonPrimitive.content
         require(origin.matches(Regex("""http://127\.0\.0\.1:\d+""")))
         val config =
@@ -41,7 +42,12 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
                     require(request.url.toString().startsWith("$origin/")) { "Expected a request to putemu" }
                     chain.proceed(request)
                 }.build()
-        PutioClient(config, http).use { test(it) }
+        try {
+            PutioClient(config, http).use { test(it) }
+        } finally {
+            http.dispatcher.executorService.shutdown()
+            http.connectionPool.evictAll()
+        }
     } finally {
         process.destroy()
         process.waitFor()
