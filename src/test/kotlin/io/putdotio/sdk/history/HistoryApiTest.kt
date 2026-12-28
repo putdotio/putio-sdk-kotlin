@@ -67,6 +67,7 @@ class HistoryApiTest {
             }
 
             val request = server.takeRequest()
+            assertEquals("GET", request.method)
             assertEquals("/v2/events/list?per_page=25&before=100", request.target)
         }
 
@@ -135,6 +136,10 @@ class HistoryApiTest {
                     assertNull(upload.sharingUserName)
                 }
             }
+
+            val request = server.takeRequest()
+            assertEquals("GET", request.method)
+            assertEquals("/v2/events/list", request.target)
         }
 
     @Test
@@ -153,7 +158,9 @@ class HistoryApiTest {
                 }
             }
 
-            assertEquals("/v2/events/delete", server.takeRequest().target)
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("/v2/events/delete", request.target)
         }
 
     @Test
@@ -172,7 +179,9 @@ class HistoryApiTest {
                 }
             }
 
-            assertEquals("/v2/events/delete/17", server.takeRequest().target)
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("/v2/events/delete/17", request.target)
         }
 
     @Test
