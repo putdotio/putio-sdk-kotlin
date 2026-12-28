@@ -61,12 +61,7 @@ class TrashApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val response = sdk.trash.list()
                     assertEquals("next-page", response.cursor)
                     assertEquals(1, response.total)
@@ -113,18 +108,16 @@ class TrashApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val response =
                         sdk.trash.continueList(
                             cursor = "opaque+/=? cursor",
                             query = TrashContinueQuery(perPage = 10),
                         )
                     assertEquals("done", response.cursor)
+                    assertEquals(emptyList(), response.files)
+                    assertNull(response.total)
+                    assertEquals(0L, response.trashSize)
                 }
             }
 
@@ -139,12 +132,7 @@ class TrashApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK","cursor":null,"files":[]}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val response = sdk.trash.continueList(cursor = "trash-cursor")
                     assertNull(response.cursor)
                 }
@@ -191,12 +179,7 @@ class TrashApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK","cursor":"restore-cursor","skipped":1}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val result = sdk.trash.restore(TrashBulkInput(ids = listOf(1, 2)))
                     assertEquals("restore-cursor", result.cursor)
                     assertEquals(1, result.skipped)
@@ -230,12 +213,7 @@ class TrashApiTest {
             val error =
                 assertFailsWith<PutioOperationException> {
                     runBlocking {
-                        PutioClient(
-                            PutioConfig(
-                                accessToken = "token",
-                                baseUrl = server.url("/v2/").toString(),
-                            ),
-                        ).use { sdk ->
+                        client(server).use { sdk ->
                             sdk.trash.restore(TrashBulkInput(ids = listOf(1)))
                         }
                     }
@@ -253,12 +231,7 @@ class TrashApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK"}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.trash.delete(TrashBulkInput(cursor = "cursor-123"))
                 }
             }
@@ -274,12 +247,7 @@ class TrashApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK"}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val result = sdk.trash.empty()
                     assertEquals("OK", result.status)
                 }

@@ -49,12 +49,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.files.list(parentId = 0)
                 }
             }
@@ -77,12 +72,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val observedFailure = CompletableDeferred<Throwable>()
                     val request =
                         launch {
@@ -126,12 +116,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.files.list(
                         parentId = 42,
                         query =
@@ -178,12 +163,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val response =
                         sdk.files.continueList(
                             cursor = "opaque+/=? cursor",
@@ -217,12 +197,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val response =
                         sdk.files.continueSearch(
                             cursor = "search-cursor-123",
@@ -244,12 +219,7 @@ class FilesApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK","files":[],"cursor":null,"total":0}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val list = sdk.files.continueList(cursor = "list-cursor")
                     val search = sdk.files.continueSearch(cursor = "search-cursor")
                     assertNull(list.cursor)
@@ -329,12 +299,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.files.createFolder(name = "Movies", parentId = 0)
                 }
             }
@@ -380,12 +345,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val files = sdk.files.list(parentId = 0).files
                     assertEquals("BOOK", files.first().fileType.raw)
                     assertFalse(files.first().fileType.isKnown)
@@ -448,12 +408,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     assertEquals(
                         listOf("application/x-directory", "video/x-matroska", null, null),
                         sdk.files
@@ -483,12 +438,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val result = sdk.files.delete(fileIds = listOf(1, 2), skipTrash = true)
                     assertEquals("OK", result.status)
                     assertEquals("skipped-folders", result.cursor)
@@ -518,12 +468,7 @@ class FilesApiTest {
             }
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.files.delete(fileIds = listOf(1))
                     sdk.files.delete(fileIds = listOf(2), skipTrash = false)
                 }
@@ -588,12 +533,7 @@ class FilesApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK"}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.files.copy(fileIds = listOf(1, 2))
                 }
             }
@@ -633,12 +573,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val errors = sdk.files.move(fileIds = listOf(1, 2), parentId = 9)
                     assertEquals(
                         listOf(
@@ -771,12 +706,7 @@ class FilesApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK"}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.files.rename(fileId = 9, name = "Episode 2.mkv")
                 }
             }
@@ -793,12 +723,7 @@ class FilesApiTest {
             server.enqueue(MockResponse.Builder().body("""{"status":"OK"}""").build())
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     sdk.files.setSortBy(fileId = 9, sortBy = "DATE_DESC")
                     sdk.files.resetFileSpecificSortSettings()
                 }
@@ -836,12 +761,7 @@ class FilesApiTest {
 
             val file =
                 runBlocking {
-                    PutioClient(
-                        PutioConfig(
-                            accessToken = "token",
-                            baseUrl = server.url("/v2/").toString(),
-                        ),
-                    ).use { sdk ->
+                    client(server).use { sdk ->
                         sdk.files.get(fileId = 9)
                     }
                 }
@@ -902,12 +822,7 @@ class FilesApiTest {
 
             val file =
                 runBlocking {
-                    PutioClient(
-                        PutioConfig(
-                            accessToken = "token",
-                            baseUrl = server.url("/v2/").toString(),
-                        ),
-                    ).use { sdk ->
+                    client(server).use { sdk ->
                         sdk.files.get(
                             fileId = 9,
                             query = FileDetailsQuery(mp4Size = true, streamUrl = true, mp4StreamUrl = true),
@@ -969,12 +884,7 @@ class FilesApiTest {
 
             val file =
                 runBlocking {
-                    PutioClient(
-                        PutioConfig(
-                            accessToken = "token",
-                            baseUrl = server.url("/v2/").toString(),
-                        ),
-                    ).use { sdk ->
+                    client(server).use { sdk ->
                         sdk.files.get(
                             fileId = 9,
                             query =
@@ -1023,12 +933,7 @@ class FilesApiTest {
 
             val file =
                 runBlocking {
-                    PutioClient(
-                        PutioConfig(
-                            accessToken = "token",
-                            baseUrl = server.url("/v2/").toString(),
-                        ),
-                    ).use { sdk ->
+                    client(server).use { sdk ->
                         sdk.files.get(
                             fileId = 11,
                             query = FileDetailsQuery(startFrom = false, videoMetadata = true, mediaMetadata = true),
@@ -1059,12 +964,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val startFrom = sdk.files.getStartFrom(fileId = 11)
                     assertEquals(93.5, startFrom)
                 }
@@ -1102,12 +1002,7 @@ class FilesApiTest {
             )
 
             runBlocking {
-                PutioClient(
-                    PutioConfig(
-                        accessToken = "token",
-                        baseUrl = server.url("/v2/").toString(),
-                    ),
-                ).use { sdk ->
+                client(server).use { sdk ->
                     val response = sdk.files.listSubtitles(fileId = 7, languages = listOf("en", "tr"))
                     assertEquals("en-key", response.defaultKey)
                     assertEquals(1, response.subtitles.size)
@@ -1142,12 +1037,7 @@ class FilesApiTest {
             val error =
                 assertFailsWith<PutioOperationException> {
                     runBlocking {
-                        PutioClient(
-                            PutioConfig(
-                                accessToken = "token",
-                                baseUrl = server.url("/v2/").toString(),
-                            ),
-                        ).use { sdk ->
+                        client(server).use { sdk ->
                             sdk.files.get(fileId = 99)
                         }
                     }
