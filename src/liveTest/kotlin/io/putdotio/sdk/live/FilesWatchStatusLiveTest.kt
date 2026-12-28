@@ -15,10 +15,13 @@ import kotlin.test.assertNotNull
 
 class FilesWatchStatusLiveTest {
     @Test
+    @org.junit.jupiter.api.Tag("putemu")
     fun `watch status marks uploaded videos by ids and by cursor`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
-                assumeTrue(sdk.account.getSettings().useStartFrom, "Watch status needs resume positions on")
+            withClient { sdk ->
+                val enabled = sdk.account.getSettings().useStartFrom
+                if (offline) assertEquals(true, enabled)
+                assumeTrue(enabled, "Watch status needs resume positions on")
                 val folder = sdk.files.createFolder(name = LiveSupport.uniqueName("putio-kotlin-live"), parentId = 0)
                 println("watch-status live fixture folder ${folder.id} ${folder.name}")
                 try {

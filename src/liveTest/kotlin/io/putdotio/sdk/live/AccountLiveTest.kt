@@ -8,9 +8,10 @@ import kotlin.test.assertTrue
 
 class AccountLiveTest {
     @Test
+    @org.junit.jupiter.api.Tag("putemu")
     fun `account info and settings decode from the live API`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 val info = sdk.account.getInfo()
                 val settings = sdk.account.getSettings()
 

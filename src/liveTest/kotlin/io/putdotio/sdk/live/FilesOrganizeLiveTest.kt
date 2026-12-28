@@ -10,9 +10,10 @@ import kotlin.test.assertTrue
 
 class FilesOrganizeLiveTest {
     @Test
+    @org.junit.jupiter.api.Tag("putemu")
     fun `rename move sort and shared-with work on disposable folders`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 val root = sdk.files.createFolder(name = LiveSupport.uniqueName("putio-kotlin-live"), parentId = 0)
                 LiveSupport.recordFixture("folder", root.id)
                 try {

@@ -15,9 +15,10 @@ import kotlin.test.assertTrue
 
 class CursorContinuationLiveTest {
     @Test
+    @org.junit.jupiter.api.Tag("putemu")
     fun `files cursors continue without sdk interpretation`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 val createdIds = mutableListOf<Long>()
                 try {
                     repeat(2) {
@@ -35,6 +36,7 @@ class CursorContinuationLiveTest {
                     val continued = sdk.files.continueList(cursor, FilesContinueQuery(perPage = 1))
 
                     assertTrue(continued.files.size <= 1)
+                    if (offline) assertTrue(first.files.single().id != continued.files.single().id)
                     continued.cursor?.let { assertTrue(it.isNotBlank()) }
                 } finally {
                     if (createdIds.isNotEmpty()) {
@@ -47,9 +49,10 @@ class CursorContinuationLiveTest {
 
     @Test
     @org.junit.jupiter.api.Tag("error-path")
+    @org.junit.jupiter.api.Tag("putemu")
     fun `invalid cursors retain continuation operation context`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 assertContinuationFailure("files", "continueList") {
                     sdk.files.continueList("invalid")
                 }

@@ -10,30 +10,39 @@ import kotlin.test.assertTrue
 
 class FilesTrashLiveTest {
     @Test
+    @org.junit.jupiter.api.Tag("putemu")
     fun `files search returns stable live results`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 val search =
                     sdk.files.search(
                         query =
                             io.putdotio.sdk.files.FilesSearchQuery(
-                                keyword = "mp4",
+                                keyword = if (offline) "Northbound" else "mp4",
                                 perPage = 5,
                             ),
                     )
 
                 assertTrue(search.total >= search.files.size)
                 assertTrue(search.files.isNotEmpty())
+                if (offline) {
+                    assertEquals(2, search.total)
+                    assertEquals(
+                        listOf(1001L to "Northbound (2019).mp4", 1002L to "Northbound (2019).en.srt"),
+                        search.files.map { it.id to it.name }.sortedBy { it.first },
+                    )
+                }
             }
         }
     }
 
     @Test
+    @org.junit.jupiter.api.Tag("putemu")
     fun `files and trash flows work with disposable data`() {
         runBlocking {
             val folderName = LiveSupport.uniqueName("putio-kotlin-live")
 
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 val settings = sdk.account.getSettings()
                 if (!settings.trashEnabled) {
                     sdk.account.saveSettings(AccountSettingsPatch(trashEnabled = true))
