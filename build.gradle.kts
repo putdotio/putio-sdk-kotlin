@@ -110,6 +110,16 @@ tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     }
 }
 
+tasks.register<Test>("putemuTest") {
+    description = "Run selected SDK tests against a local putemu"
+    group = "verification"
+    testClassesDirs = liveTestSourceSet.output.classesDirs
+    classpath = liveTestSourceSet.runtimeClasspath
+    useJUnitPlatform { includeTags("putemu") }
+    systemProperty("putemu", "true")
+    outputs.upToDateWhen { false }
+}
+
 tasks.register<Test>("liveTest") {
     description = "Run safe live SDK verification against the real put.io API (excludes error-path probes)"
     group = "verification"

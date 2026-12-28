@@ -13,9 +13,10 @@ import kotlin.test.assertTrue
 
 class SharingLiveTest {
     @Test
+    @org.junit.jupiter.api.Tag("putemu")
     fun `shared files and public shares decode from the live API`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 sdk.sharing.listSharedFiles().forEach { shared ->
                     assertTrue(shared.file.id > 0)
                 }

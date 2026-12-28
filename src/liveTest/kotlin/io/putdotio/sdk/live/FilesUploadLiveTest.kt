@@ -13,9 +13,10 @@ import kotlin.test.assertIs
 
 class FilesUploadLiveTest {
     @Test
+    @Tag("putemu")
     fun `upload saves a file in a disposable folder`() {
         runBlocking {
-            LiveSupport.newAuthedClient().use { sdk ->
+            withClient { sdk ->
                 val folder = sdk.files.createFolder(name = LiveSupport.uniqueName("putio-kotlin-live"), parentId = 0)
                 try {
                     val content = "putio-sdk-kotlin live upload".toByteArray()
