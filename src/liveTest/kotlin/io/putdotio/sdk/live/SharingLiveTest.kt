@@ -14,15 +14,29 @@ import kotlin.test.assertTrue
 class SharingLiveTest {
     @Test
     @org.junit.jupiter.api.Tag("putemu")
-    fun `shared files and public shares decode from the live API`() {
+    fun `shared files and active public shares can be listed`() {
         runBlocking {
             withClient { sdk ->
                 sdk.sharing.listSharedFiles().forEach { shared ->
                     assertTrue(shared.file.id > 0)
                 }
-                sdk.sharing.publicShares.list().forEach { share ->
-                    assertTrue(share.id > 0)
-                    assertTrue(share.token.value.isNotBlank())
+                val shares = sdk.sharing.publicShares
+                if (offline) {
+                    val folder = sdk.files.createFolder(name = "shared", parentId = 0)
+                    val created = shares.create(folder.id)
+                    val listed = shares.list().single()
+                    assertEquals(created.id, listed.id)
+                    assertEquals(folder.id, listed.userFile.id)
+                    assertTrue(listed.id > 0)
+                    assertTrue(listed.token.value.isNotBlank())
+
+                    shares.delete(created.id)
+                    assertTrue(shares.list().isEmpty())
+                } else {
+                    shares.list().forEach { share ->
+                        assertTrue(share.id > 0)
+                        assertTrue(share.token.value.isNotBlank())
+                    }
                 }
             }
         }
