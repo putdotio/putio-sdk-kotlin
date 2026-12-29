@@ -16,6 +16,21 @@ import java.util.concurrent.TimeUnit
 
 internal val offline = java.lang.Boolean.getBoolean("putemu")
 
+/**
+ * Runs putemu as a direct child that cannot outlive this JVM. SIGKILL and `Runtime.halt` skip shutdown hooks, and Gradle
+ * waits while a putemu left behind holds the worker's stderr.
+ *
+ * Only this JVM can write to fd 3, so `read` ends when the JVM does, or when the JVM closes the pipe after putemu ended.
+ * A new `sh` then reads its current parent. If that is no longer putemu, its PID may belong to another process.
+ * On Ctrl-C, Gradle sends TERM to the watcher too. It ignores that, because putemu may still have to be killed.
+ */
+private val startPutemu =
+    """
+    exec 3<&0 </dev/null
+    { trap '' TERM; read -r _ <&3; exec sh -c '[ "${'$'}PPID" = "$1" ] && kill -KILL "$1"' sh $$; } >/dev/null 2>&1 &
+    exec putemu start --json --port 0 3<&-
+    """.trimIndent()
+
 internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
     if (!offline) {
         LiveSupport.newAuthedClient().use { test(it) }
@@ -23,13 +38,10 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
     }
 
     val process =
-        ProcessBuilder("putemu", "start", "--json", "--port", "0")
+        ProcessBuilder("sh", "-c", startPutemu)
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
-    // Gradle can terminate the test JVM without running the test's finally block.
-    val shutdown = Thread { process.destroyForcibly() }
     try {
-        Runtime.getRuntime().addShutdownHook(shutdown)
         val line =
             checkNotNull(
                 CompletableFuture
@@ -69,15 +81,11 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
         }
     } finally {
         try {
-            process.destroy()
+            // `process.destroy()` also closes the pipe, which would end putemu before it can stop by itself.
+            process.toHandle().destroy()
             if (!process.waitFor(10, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
         } finally {
             if (process.isAlive) process.destroyForcibly()
-            try {
-                Runtime.getRuntime().removeShutdownHook(shutdown)
-            } catch (_: IllegalStateException) {
-                // The JVM is already running its shutdown hooks.
-            }
         }
     }
 }
