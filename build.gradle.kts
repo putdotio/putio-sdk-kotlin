@@ -20,7 +20,7 @@ plugins {
 
 // Reverse DNS of put.io; the Kotlin package stays io.putdotio.sdk.
 group = "io.put"
-// semantic-release sets the version: `./gradlew publishToMavenCentral -Pversion=1.0.0`. Local builds stay SNAPSHOT.
+// Wax supplies the version for the isolated Maven local repository.
 version = providers.gradleProperty("version").orNull?.takeUnless { it == "unspecified" } ?: "0.1.0-SNAPSHOT"
 
 repositories {
@@ -173,24 +173,8 @@ tasks.register("verify") {
     dependsOn("check", "apiCheck", "jar", "jacocoTestCoverageVerification", "markdownCheck")
 }
 
-// Only the release job passes -Pversion; a default SNAPSHOT must never reach Central.
-tasks.matching { it.name.startsWith("publish") && !it.name.endsWith("ToMavenLocal") }.configureEach {
-    doFirst {
-        check(!project.version.toString().endsWith("-SNAPSHOT")) {
-            "Remote publishing needs an explicit release version, e.g. -Pversion=1.0.0"
-        }
-    }
-}
-
 mavenPublishing {
-    // Central Portal publishing; credentials come from ORG_GRADLE_PROJECT_mavenCentralUsername/Password.
-    // Waits for Central validation, then releases without a manual portal step.
-    publishToMavenCentral(automaticRelease = true)
-    // Central requires signed artifacts. The release job supplies the key through
-    // ORG_GRADLE_PROJECT_signingInMemoryKey*; without one, local dry runs publish unsigned to mavenLocal.
-    if (providers.gradleProperty("signingInMemoryKey").isPresent) {
-        signAllPublications()
-    }
+    // CI signs the checked files and promotes the immutable bundle outside Gradle.
     configure(KotlinJvm(javadocJar = JavadocJar.Empty(), sourcesJar = SourcesJar.Sources()))
     coordinates(group.toString(), "putio-sdk-kotlin", version.toString())
 

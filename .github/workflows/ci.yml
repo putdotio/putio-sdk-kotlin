@@ -3,14 +3,11 @@ name: CI
 on:
   pull_request:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
     inputs:
       recover_version:
-        description: >-
-          Existing release version to finish publishing, e.g. 1.0.0. Leave
-          empty to verify and audit every workflow without recovering.
+        description: Stable version to promote from an immutable GitHub release after checking Central. Leave empty to verify only.
         required: false
         default: ""
         type: string
@@ -18,14 +15,11 @@ on:
 permissions:
   contents: read
 
-# Pull requests share a group per ref so a new push cancels the stale run. Every
-# push and dispatch gets its own group, so no main run is cancelled or replaced
-# while queued: each pushed range gets scanned, and a publish is never cut short.
-# The release jobs queue on their own group, which holds every pending release
-# so an older run never replaces a newer one.
+# Keep each main push queued through Central publication, including recovery.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 jobs:
   verify:
@@ -35,19 +29,22 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - name: Check out repository
+      - &checkout
+        name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Java
+      - &java
+        name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           verify-signature: true
           java-version: '21'
 
-      - name: Set up Node
+      - &node
+        name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -57,6 +54,11 @@ jobs:
 
       - name: Verify repository
         run: ./gradlew verify
+
+      - name: Exercise the Maven publication checks
+        run: |
+          ./gradlew publishToMavenLocal -Pversion=1.2.3 -Dmaven.repo.local="$RUNNER_TEMP/maven" --no-configuration-cache
+          python3 scripts/test-publication.py "$RUNNER_TEMP/maven" 1.2.3
 
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
@@ -85,13 +87,7 @@ jobs:
           path: android
           persist-credentials: false
 
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          verify-signature: true
-          java-version: '21'
-
+      - *java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
@@ -101,274 +97,237 @@ jobs:
           printf 'putioSdkKotlinPath=../sdk\n' >> local.properties
           ./gradlew --stacktrace --dependency-verification=lenient :mobile:compileProductionDebugKotlin :tv:compileProductionDebugKotlin
 
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip ci]')
-    name: Release Kotlin SDK
-    needs:
-      - verify
-      - verify_android
+  plan:
+    needs: [verify, verify_android]
+    if: github.repository == 'putdotio/putio-sdk-kotlin' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: uinaf/.github/.github/workflows/plan-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+
+  package:
+    needs: plan
+    if: needs.plan.outputs.version != ''
     runs-on: ubuntu-26.04-arm
-    timeout-minutes: 30
-    concurrency:
-      group: release-${{ github.repository }}-main
-      cancel-in-progress: false
-      queue: max
-    environment:
-      name: release
-      deployment: false
-    permissions:
-      contents: read
-
+    timeout-minutes: 20
+    outputs:
+      id: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - name: Create release bot token
-        id: release-bot
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-issues: write
-          permission-pull-requests: write
-
-      - name: Resolve release bot identity
-        id: release-bot-identity
-        env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-          APP_SLUG: ${{ steps.release-bot.outputs.app-slug }}
-        run: |
-          set -euo pipefail
-          user_id="$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)"
-          if [[ ! "$user_id" =~ ^[0-9]+$ ]]; then
-            echo "failed to resolve numeric bot user id for ${APP_SLUG}[bot] (got: ${user_id})" >&2
-            exit 1
-          fi
-          echo "user_id=${user_id}" >> "$GITHUB_OUTPUT"
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          verify-signature: true
-          java-version: '21'
-
-      # No shared cache in a job that holds publishing and signing credentials.
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - *checkout
+      - *java
+      - *node
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-disabled: true
-
-      - name: Configure release bot remote
-        run: git remote set-url origin "https://x-access-token:${RELEASE_BOT_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-        env:
-          RELEASE_BOT_TOKEN: ${{ steps.release-bot.outputs.token }}
-
-      - name: Release SDK
-        id: publish
-        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
-        with:
-          semantic_version: 26.0.3
-          extra_plugins: |
-            @semantic-release/commit-analyzer@13.0.1
-            @semantic-release/release-notes-generator@14.1.1
-            @semantic-release/exec@7.1.0
-            @semantic-release/github@12.0.8
-            conventional-changelog-conventionalcommits@9.3.1
-        env:
-          GITHUB_TOKEN: ${{ steps.release-bot.outputs.token }}
-          GIT_AUTHOR_NAME: ${{ steps.release-bot.outputs.app-slug }}[bot]
-          GIT_AUTHOR_EMAIL: ${{ steps.release-bot-identity.outputs.user_id }}+${{ steps.release-bot.outputs.app-slug }}[bot]@users.noreply.github.com
-          GIT_COMMITTER_NAME: ${{ steps.release-bot.outputs.app-slug }}[bot]
-          GIT_COMMITTER_EMAIL: ${{ steps.release-bot-identity.outputs.user_id }}+${{ steps.release-bot.outputs.app-slug }}[bot]@users.noreply.github.com
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
-
-      - name: Verify the signed release points to the tested commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.publish.outputs.new_release_version }}
+      - name: Build and verify the versioned publication
         run: |
-          set -euo pipefail
-          # On a retry semantic-release sees the existing tag and emits no version.
-          tag=$(git tag --points-at "$GITHUB_SHA" --list 'v*' | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p')
-          if [[ -n "$VERSION" ]]; then
-            test "$tag" = "v$VERSION"
-          elif [[ -z "$tag" ]]; then
-            exit 0
-          fi
-          gh release verify "$tag" -R "$GITHUB_REPOSITORY" --format json |
-            jq -e --arg sha "$GITHUB_SHA" --arg uri "pkg:github/$GITHUB_REPOSITORY@$tag" \
-              'any(.verificationResult.statement.subject[]; .uri == $uri and .digest.sha1 == $sha)'
-
-  # semantic-release pushes the tag before publishing. When Central or the
-  # GitHub release fails after that, recovery finishes the existing tag instead
-  # of cutting a new version. Inputs are validated before any secret loads.
-  validate_recovery:
-    if: github.event_name == 'workflow_dispatch' && inputs.recover_version != ''
-    name: Validate release recovery
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      tag: ${{ steps.validate.outputs.tag }}
-      version: ${{ steps.validate.outputs.version }}
-      sha: ${{ steps.validate.outputs.sha }}
-      node_version: ${{ steps.validate.outputs.node_version }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          ./gradlew verify publishToMavenLocal -Pversion="$VERSION" -Dmaven.repo.local="$RUNNER_TEMP/maven" --no-configuration-cache --no-build-cache
+          python3 scripts/check-publication.py "$RUNNER_TEMP/maven" "$VERSION"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          fetch-depth: 0
-          persist-credentials: false
+          name: maven-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/maven/io/put/putio-sdk-kotlin/${{ env.VERSION }}/*
+          if-no-files-found: error
 
-      - name: Validate recovery target
-        id: validate
-        env:
-          RAW_VERSION: ${{ inputs.recover_version }}
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
-            echo "release recovery must run from main (got: $GITHUB_REF)" >&2
-            exit 1
-          fi
-          if [[ ! "$RAW_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "recover_version must be a stable semantic version" >&2
-            exit 1
-          fi
-          tag="v${RAW_VERSION}"
-          if ! sha="$(git rev-parse --verify --quiet "refs/tags/${tag}^{commit}")"; then
-            echo "recovery tag $tag does not exist" >&2
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$sha" "$GITHUB_SHA"; then
-            echo "$tag is not an ancestor of recovery main $GITHUB_SHA" >&2
-            exit 1
-          fi
-          if git cat-file -e "${sha}:.node-version" 2>/dev/null; then
-            node_version="$(git show "${sha}:.node-version" | tr -d '[:space:]')"
-          else
-            node_version="$(tr -d '[:space:]' < .node-version)"
-          fi
-          if [[ ! "$node_version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
-            echo "invalid Node version for recovery: $node_version" >&2
-            exit 1
-          fi
-          {
-            echo "tag=$tag"
-            echo "version=$RAW_VERSION"
-            echo "sha=$sha"
-            echo "node_version=$node_version"
-          } >> "$GITHUB_OUTPUT"
-
-  recover_release:
-    if: github.event_name == 'workflow_dispatch' && inputs.recover_version != ''
-    name: Recover Kotlin SDK release
-    needs:
-      - validate_recovery
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 30
-    concurrency:
-      group: release-${{ github.repository }}-main
-      cancel-in-progress: false
-      queue: max
+  sign:
+    needs: [plan, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     environment:
       name: release
       deployment: false
     permissions:
-      contents: read
-
+      actions: read
+    outputs:
+      id: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - name: Check out release tag
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.validate_recovery.outputs.sha }}
-          persist-credentials: false
-
-      # The Portal API answers immediately; repo1.maven.org lags by up to
-      # half an hour, and a re-upload during that window fails as a duplicate.
-      - name: Check Maven Central
-        id: central
+      - run: '[[ "$ID" =~ ^[1-9][0-9]*$ ]]'
         env:
-          VERSION: ${{ needs.validate_recovery.outputs.version }}
+          ID: ${{ needs.package.outputs.id }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package.outputs.id }}
+          merge-multiple: true
+          path: unsigned
+      - name: Sign the five Maven files
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$SIGNING_KEY_ID" =~ ^[A-Fa-f0-9]{8,40}$ ]]
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
+          unset SIGNING_KEY
+          dir="io/put/putio-sdk-kotlin/$VERSION"
+          mkdir -p "$dir"
+          for suffix in .jar -sources.jar -javadoc.jar .module .pom; do
+            file="putio-sdk-kotlin-$VERSION$suffix"
+            cp "unsigned/$file" "$dir/$file"
+            gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$SIGNING_KEY_ID" \
+              --armor --detach-sign "$dir/$file" <<< "$SIGNING_PASSWORD"
+            gpg --batch --verify "$dir/$file.asc" "$dir/$file"
+          done
+      - name: Create Central bundle
+        run: |
+          set -euo pipefail
+          for file in io/put/putio-sdk-kotlin/"$VERSION"/putio-sdk-kotlin-*; do
+            [[ "$file" == *.asc ]] && continue
+            md5sum "$file" | cut -d' ' -f1 > "$file.md5"
+            sha1sum "$file" | cut -d' ' -f1 > "$file.sha1"
+          done
+          mkdir release
+          archive="putio-sdk-kotlin-$VERSION.zip"
+          python3 -m zipfile -c "release/$archive" io
+          cd release
+          sha256sum "$archive" > "$archive.sha256"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-${{ github.run_attempt }}
+          path: release/*
+          if-no-files-found: error
+
+  attest:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      attestations: write
+      id-token: write
+    steps:
+      - run: '[[ "$ID" =~ ^[1-9][0-9]*$ ]]'
+        env:
+          ID: ${{ needs.sign.outputs.id }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.id }}
+          merge-multiple: true
+          path: release
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*
+          # This is a GitHub attestation, with no container registry record.
+          create-storage-record: false
+
+  publish:
+    needs: [plan, sign, attest]
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+    uses: uinaf/.github/.github/workflows/publish-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+    with:
+      policy: ${{ needs.plan.outputs.policy }}
+      notes-id: ${{ needs.plan.outputs.notes-id }}
+      binding: ${{ needs.plan.outputs.binding }}
+      artifact-id: ${{ needs.sign.outputs.id }}
+
+  central:
+    needs: [verify, verify_android, plan, publish]
+    if: >-
+      !cancelled() && github.repository == 'putdotio/putio-sdk-kotlin' && github.ref == 'refs/heads/main' &&
+      needs.verify.result == 'success' && needs.verify_android.result == 'success' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.recover_version != '') ||
+       (github.event_name == 'push' && needs.publish.result == 'success' &&
+        needs.publish.outputs.state == 'complete' && needs.plan.outputs.binding != '' &&
+        needs.publish.outputs.inspected-binding == needs.plan.outputs.binding))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: release
+      deployment: false
+    permissions:
+      actions: read
+      contents: read
+      attestations: read
+    env:
+      VERSION: ${{ inputs.recover_version || needs.plan.outputs.version }}
+    steps:
+      - name: Verify the immutable bundle and its build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          tag="v$VERSION"
+          repo="$GITHUB_REPOSITORY"
+          archive="putio-sdk-kotlin-$VERSION.zip"
+          gh api "repos/$repo/releases/tags/$tag" | jq -e --arg tag "$tag" \
+            '.tag_name == $tag and .immutable and (.draft or .prerelease | not)'
+          sha=$(gh api "repos/$repo/commits/tags/$tag" --jq .sha)
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$sha" = "$GITHUB_SHA"
+          else
+            test "$(gh api "repos/$repo/compare/$sha...$GITHUB_SHA" --jq .merge_base_commit.sha)" = "$sha"
+          fi
+          gh release verify "$tag" -R "$repo" --format json |
+            jq -e --arg sha "$sha" --arg uri "pkg:github/$repo@$tag" \
+              'any(.verificationResult.statement.subject[]; .uri == $uri and .digest.sha1 == $sha)'
+          gh release download "$tag" -R "$repo" --pattern "$archive"
+          gh release verify-asset "$tag" "$archive" -R "$repo"
+          gh attestation verify "$archive" -R "$repo" --source-digest "$sha" \
+            --source-ref refs/heads/main --signer-workflow "$repo/.github/workflows/ci.yml"
+      - name: Check whether earlier attempts skipped Central
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for ((attempt=1; attempt<GITHUB_RUN_ATTEMPT; attempt++)); do
+            path="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$attempt/jobs?per_page=100"
+            jobs=$(gh api "$path")
+            if ! jq -e --arg sha "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID" --argjson attempt "$attempt" '
+              .total_count == (.jobs | length) and
+              ([.jobs[] | select(.name == "central")] | length == 1 and
+                .[0].run_id == $run and .[0].run_attempt == $attempt and .[0].head_sha == $sha and
+                .[0].status == "completed" and .[0].conclusion == "skipped" and .[0].steps == [])
+            ' <<< "$jobs" >/dev/null; then
+              exit 0
+            fi
+          done
+          echo "first=true" >> "$GITHUB_OUTPUT"
+      - name: Publish the verified bundle to Maven Central
+        env:
+          FIRST_UPLOAD: ${{ steps.history.outputs.first }}
           CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
         run: |
           set -euo pipefail
-          token="$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 -w0)"
-          published="$(curl -sS --fail-with-body \
-            -H "Authorization: Bearer ${token}" \
-            "https://central.sonatype.com/api/v1/publisher/published?namespace=io.put&name=putio-sdk-kotlin&version=${VERSION}" \
-            | jq -r '.published')"
-          case "$published" in
-            true|false) echo "published=$published" >> "$GITHUB_OUTPUT" ;;
-            *) echo "unexpected Central Portal answer for ${VERSION}: ${published}" >&2; exit 1 ;;
-          esac
-
-      - name: Set up Java
-        if: steps.central.outputs.published == 'false'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          verify-signature: true
-          java-version: '21'
-
-      - name: Set up Node
-        if: steps.central.outputs.published == 'false'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ needs.validate_recovery.outputs.node_version }}
-
-      - name: Set up Gradle
-        if: steps.central.outputs.published == 'false'
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-disabled: true
-
-      - name: Verify and publish to Maven Central
-        if: steps.central.outputs.published == 'false'
-        env:
-          VERSION: ${{ needs.validate_recovery.outputs.version }}
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
-        run: |
-          set -euo pipefail
-          ./gradlew verify -Pversion="$VERSION"
-          ./gradlew publishToMavenCentral --no-configuration-cache -Pversion="$VERSION"
-
-      - name: Create release bot token
-        id: release-bot
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
-          permission-contents: write
-
-      - name: Create missing GitHub release
-        env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.validate_recovery.outputs.tag }}
-        run: |
-          set -euo pipefail
-          if gh api "repos/${GH_REPO}/releases/tags/${TAG}" --silent 2>"$RUNNER_TEMP/lookup.err"; then
-            echo "$TAG already has a GitHub release"
+          api=https://central.sonatype.com/api/v1/publisher
+          token=$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 -w0)
+          unset CENTRAL_USERNAME CENTRAL_PASSWORD
+          request() {
+            curl --silent --show-error --fail --max-time 90 --header @- "$@" <<< "Authorization: Bearer $token"
+          }
+          published=$(request "$api/published?namespace=io.put&name=putio-sdk-kotlin&version=$VERSION" |
+            jq -er '.published | if type == "boolean" then tostring else error("Invalid Central response") end')
+          if [[ "$published" == true ]]; then
+            echo "Central already has $VERSION"
             exit 0
           fi
-          if ! grep -q 'HTTP 404' "$RUNNER_TEMP/lookup.err"; then
-            cat "$RUNNER_TEMP/lookup.err" >&2
+          if [[ "$FIRST_UPLOAD" != true ]]; then
+            echo "Inspect the Portal for an in-flight deployment before starting recovery." >&2
             exit 1
           fi
-          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          id=$(request --form "bundle=@putio-sdk-kotlin-$VERSION.zip" "$api/upload?publishingType=AUTOMATIC")
+          [[ "$id" =~ ^[a-fA-F0-9-]{36}$ ]]
+          echo "Central deployment: $id"
+          for _ in {1..60}; do
+            state=$(request -X POST "$api/status?id=$id" | jq -er --arg id "$id" 'select(.deploymentId == $id) | .deploymentState')
+            case "$state" in
+              PUBLISHED) exit 0 ;;
+              PENDING|VALIDATING|VALIDATED|PUBLISHING) sleep 15 ;;
+              *) echo "Unexpected Central deployment state: $state" >&2; exit 1 ;;
+            esac
+          done
+          echo "Check the deployment in Central before recovery." >&2
+          exit 1
