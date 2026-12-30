@@ -215,6 +215,7 @@ jobs:
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: release/*
+          # This is a GitHub attestation, with no container registry record.
           create-storage-record: false
 
   publish:
@@ -245,6 +246,7 @@ jobs:
       name: release
       deployment: false
     permissions:
+      actions: read
       contents: read
       attestations: read
     env:
@@ -274,8 +276,28 @@ jobs:
           gh release verify-asset "$tag" "$archive" -R "$repo"
           gh attestation verify "$archive" -R "$repo" --source-digest "$sha" \
             --source-ref refs/heads/main --signer-workflow "$repo/.github/workflows/ci.yml"
+      - name: Check whether earlier attempts skipped Central
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for ((attempt=1; attempt<GITHUB_RUN_ATTEMPT; attempt++)); do
+            path="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$attempt/jobs?per_page=100"
+            jobs=$(gh api "$path")
+            if ! jq -e --arg sha "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID" --argjson attempt "$attempt" '
+              .total_count == (.jobs | length) and
+              ([.jobs[] | select(.name == "central")] | length == 1 and
+                .[0].run_id == $run and .[0].run_attempt == $attempt and .[0].head_sha == $sha and
+                .[0].status == "completed" and .[0].conclusion == "skipped" and .[0].steps == [])
+            ' <<< "$jobs" >/dev/null; then
+              exit 0
+            fi
+          done
+          echo "first=true" >> "$GITHUB_OUTPUT"
       - name: Publish the verified bundle to Maven Central
         env:
+          FIRST_UPLOAD: ${{ steps.history.outputs.first }}
           CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
         run: |
@@ -292,7 +314,7 @@ jobs:
             echo "Central already has $VERSION"
             exit 0
           fi
-          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+          if [[ "$FIRST_UPLOAD" != true ]]; then
             echo "Inspect the Portal for an in-flight deployment before starting recovery." >&2
             exit 1
           fi

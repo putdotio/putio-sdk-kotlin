@@ -6,6 +6,10 @@ since the last immutable release and plans the next `v` tag. A `fix:` or
 `perf:` publishes a patch, `feat:` a minor version and a breaking change a major
 version. Published versions stay on Maven Central.
 
+Before switching on Wax, require verified commit signatures on `main` and
+`v*` tags. Allow new tags so the workflow token can create them. Block tag
+updates and deletions, with no bypasses.
+
 Gradle stages the versioned JARs, POM and module metadata without credentials.
 A separate job signs all five files. CI attests the ZIP and checksum, then Wax
 publishes them to GitHub. The Central job downloads that immutable ZIP and
@@ -19,8 +23,8 @@ The Maven coordinate remains `io.put:putio-sdk-kotlin`.
   Never move a tag or replace a draft.
 - If Central upload stops, check the deployment ID in the job log and inspect
   the [Central Portal](https://central.sonatype.com/publishing/deployments).
-  Wait for pending deployments. A rerun checks for an already published version
-  and does not upload a second time.
+  Wait for pending deployments. A rerun can upload only if all earlier attempts
+  skipped the Central job. Otherwise it can only confirm an existing publication.
 - Only if no deployment is active and the version is absent, run recovery
   from `main` with the version of the immutable GitHub bundle. This reuses
   the signed files without rebuilding or signing again:
