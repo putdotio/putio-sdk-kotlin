@@ -60,6 +60,9 @@ jobs:
           ./gradlew publishToMavenLocal -Pversion=1.2.3 -Dmaven.repo.local="$RUNNER_TEMP/maven" --no-configuration-cache
           python3 scripts/test-publication.py "$RUNNER_TEMP/maven" 1.2.3
 
+      - name: Run a Kotlin 2.3 consumer against the packaged SDK
+        run: ./gradlew -p testing/consumer run -Dmaven.repo.local="$RUNNER_TEMP/maven"
+
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
 
