@@ -192,14 +192,20 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
 
       - name: Verify the signed release points to the tested commit
-        if: steps.publish.outputs.new_release_published == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.publish.outputs.new_release_version }}
+          VERSION: ${{ steps.publish.outputs.new_release_version }}
         run: |
           set -euo pipefail
-          gh release verify "$TAG" -R "$GITHUB_REPOSITORY" --format json |
-            jq -e --arg sha "$GITHUB_SHA" --arg uri "pkg:github/$GITHUB_REPOSITORY@$TAG" \
+          # On a retry semantic-release sees the existing tag and emits no version.
+          tag=$(git tag --points-at "$GITHUB_SHA" --list 'v*' | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p')
+          if [[ -n "$VERSION" ]]; then
+            test "$tag" = "v$VERSION"
+          elif [[ -z "$tag" ]]; then
+            exit 0
+          fi
+          gh release verify "$tag" -R "$GITHUB_REPOSITORY" --format json |
+            jq -e --arg sha "$GITHUB_SHA" --arg uri "pkg:github/$GITHUB_REPOSITORY@$tag" \
               'any(.verificationResult.statement.subject[]; .uri == $uri and .digest.sha1 == $sha)'
 
   # semantic-release pushes the tag before publishing. When Central or the
