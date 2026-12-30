@@ -6,6 +6,7 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import java.math.BigDecimal
 
@@ -48,6 +49,9 @@ kotlin {
     abiValidation()
 
     compilerOptions {
+        // Kotlin 2.3 consumers can read metadata through 2.4.
+        languageVersion.set(KotlinVersion.KOTLIN_2_4)
+        apiVersion.set(KotlinVersion.KOTLIN_2_4)
         jvmTarget.set(JvmTarget.JVM_1_8)
         freeCompilerArgs.add("-Xjsr305=strict")
     }
@@ -68,6 +72,8 @@ configurations[liveTestSourceSet.implementationConfigurationName].extendsFrom(co
 configurations[liveTestSourceSet.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
 
 dependencies {
+    // The plugin's default stdlib would publish the compiler's own version.
+    api(kotlin("stdlib", "2.4.21"))
     // `api`: OkHttpClient is exposed in PutioClient's constructor.
     api(platform("com.squareup.okhttp3:okhttp-bom:5.5.1"))
     api("com.squareup.okhttp3:okhttp")
