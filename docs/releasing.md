@@ -23,14 +23,24 @@ The Maven coordinate remains `io.put:putio-sdk-kotlin`.
   Never move a tag or replace a draft.
 - If Central upload stops, check the deployment ID in the job log and inspect
   the [Central Portal](https://central.sonatype.com/publishing/deployments).
-  Wait for pending deployments. A rerun can upload only if all earlier attempts
-  skipped the Central job. Otherwise it can only confirm an existing publication.
-- Only if no deployment is active and the version is absent, run recovery
-  from `main` with the version of the immutable GitHub bundle. This reuses
-  the signed files without rebuilding or signing again:
+  Check every run for this version, including queued runs. Wait if a deployment
+  is pending, validating, validated or publishing. If an upload timed out before
+  returning an ID and you cannot establish its outcome, stop and resolve it
+  with Central. A rerun can upload only if all earlier attempts skipped the
+  Central job. Otherwise it can only confirm an existing publication.
+- Dispatch CI on `main` with `recover_version=X.Y.Z` alone to check publication.
+  The job fails if it cannot confirm publication. Central's published check
+  cannot rule out pending deployments, and the status API needs a deployment
+  ID. A fresh dispatch has no attempt history from other runs.
+- Only after confirming the version is absent, no deployment is active and
+  no other upload is queued, repeat the exact version in both fields. This
+  authorizes uploading the original verified GitHub release ZIP without
+  rebuilding or signing again. A mistaken or stale confirmation can still
+  duplicate an upload. Never queue multiple recoveries.
 
   ```bash
-  gh workflow run ci.yml --repo putdotio/putio-sdk-kotlin --ref main -f recover_version=X.Y.Z
+  gh workflow run ci.yml --repo putdotio/putio-sdk-kotlin --ref main \
+    -f recover_version=X.Y.Z -f confirm_absent_version=X.Y.Z
   ```
 
 ## Credentials
