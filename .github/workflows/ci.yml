@@ -169,6 +169,7 @@ jobs:
           RELEASE_BOT_TOKEN: ${{ steps.release-bot.outputs.token }}
 
       - name: Release SDK
+        id: publish
         uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
         with:
           semantic_version: 26.0.3
@@ -189,6 +190,23 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+
+      - name: Verify the signed release points to the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.publish.outputs.new_release_version }}
+        run: |
+          set -euo pipefail
+          # On a retry semantic-release sees the existing tag and emits no version.
+          tag=$(git tag --points-at "$GITHUB_SHA" --list 'v*' | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p')
+          if [[ -n "$VERSION" ]]; then
+            test "$tag" = "v$VERSION"
+          elif [[ -z "$tag" ]]; then
+            exit 0
+          fi
+          gh release verify "$tag" -R "$GITHUB_REPOSITORY" --format json |
+            jq -e --arg sha "$GITHUB_SHA" --arg uri "pkg:github/$GITHUB_REPOSITORY@$tag" \
+              'any(.verificationResult.statement.subject[]; .uri == $uri and .digest.sha1 == $sha)'
 
   # semantic-release pushes the tag before publishing. When Central or the
   # GitHub release fails after that, recovery finishes the existing tag instead
