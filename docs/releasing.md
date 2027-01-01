@@ -1,8 +1,10 @@
 # Releasing
 
-[CI](../.github/workflows/ci.yml) checks the Kotlin SDK and compiles the Android
-clients. On pushes to `main`, [Wax](../wax.json) reads Conventional Commits
-since the last immutable release and plans the next `v` tag. A `fix:` or
+On pushes to `main`, [Wax](../wax.json) reads Conventional Commits
+since the last immutable release and plans the next `v` tag. When there is a
+version to publish, [CI](../.github/workflows/ci.yml) first checks the Kotlin SDK
+and compiles the Android clients on that commit. Pull requests skip the Android
+build and the Kotlin 2.3 consumer. A `fix:` or
 `perf:` publishes a patch, `feat:` a minor version and a breaking change a major
 version. Published versions stay on Maven Central.
 

@@ -27,9 +27,14 @@ concurrency:
   queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 jobs:
+  # Main runs the checks and the release only when Wax finds a version to publish.
+  plan:
+    if: github.repository == 'putdotio/putio-sdk-kotlin' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: uinaf/.github/.github/workflows/plan-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+
   verify:
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
-    name: Verify Kotlin SDK
+    needs: plan
+    if: "!cancelled() && (github.event_name != 'push' || needs.plan.outputs.version != '')"
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
 
@@ -85,7 +90,9 @@ jobs:
           ./gradlew publishToMavenLocal -Pversion=1.2.3 -Dmaven.repo.local="$RUNNER_TEMP/maven" --no-configuration-cache
           python3 scripts/test-publication.py "$RUNNER_TEMP/maven" 1.2.3
 
+      # Slow: runs before a release and on manual runs.
       - name: Run a Kotlin 2.3 consumer against the packaged SDK
+        if: github.event_name != 'pull_request'
         run: ./gradlew -p testing/consumer run -Dmaven.repo.local="$RUNNER_TEMP/maven"
 
       - name: Check Markdown links
@@ -95,8 +102,10 @@ jobs:
         if: ${{ !cancelled() }}
         uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
 
+  # Slow: runs before a release and on manual runs. Android's build tools need x64.
   verify_android:
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
+    needs: plan
+    if: "!cancelled() && (github.event_name == 'workflow_dispatch' || needs.plan.outputs.version != '')"
     name: Verify putio-android build
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -130,13 +139,8 @@ jobs:
           printf 'putioSdkKotlinPath=../sdk\n' >> local.properties
           ./gradlew --stacktrace --dependency-verification=lenient :mobile:compileProductionDebugKotlin :tv:compileProductionDebugKotlin
 
-  plan:
-    needs: [verify, verify_android]
-    if: github.repository == 'putdotio/putio-sdk-kotlin' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: uinaf/.github/.github/workflows/plan-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
-
   package:
-    needs: plan
+    needs: [plan, verify, verify_android]
     if: needs.plan.outputs.version != ''
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
