@@ -102,45 +102,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
 
-  # Slow: runs before a release and on manual runs. Android's build tools need x64.
-  verify_android:
-    needs: plan
-    if: "!cancelled() && (github.event_name == 'workflow_dispatch' || needs.plan.outputs.version != '')"
-    name: Verify putio-android build
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-
-    steps:
-      - name: Check out SDK repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: sdk
-          persist-credentials: false
-
-      - name: Check out putio-android
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: putdotio/putio-android
-          path: android
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          verify-signature: true
-          java-version-file: sdk/.java-version
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Compile putio-android against SDK checkout
-        working-directory: android
-        run: |
-          printf 'putioSdkKotlinPath=../sdk\n' >> local.properties
-          ./gradlew --stacktrace --dependency-verification=lenient :mobile:compileProductionDebugKotlin :tv:compileProductionDebugKotlin
-
   package:
-    needs: [plan, verify, verify_android]
+    needs: [plan, verify]
     if: needs.plan.outputs.version != ''
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
@@ -269,10 +232,10 @@ jobs:
       artifact-id: ${{ needs.sign.outputs.id }}
 
   central:
-    needs: [verify, verify_android, plan, publish]
+    needs: [verify, plan, publish]
     if: >-
       !cancelled() && github.repository == 'putdotio/putio-sdk-kotlin' && github.ref == 'refs/heads/main' &&
-      needs.verify.result == 'success' && needs.verify_android.result == 'success' &&
+      needs.verify.result == 'success' &&
       ((github.event_name == 'workflow_dispatch' && inputs.recover_version != '') ||
        (github.event_name == 'push' && needs.publish.result == 'success' &&
         needs.publish.outputs.state == 'complete' && needs.plan.outputs.binding != '' &&

@@ -2,11 +2,10 @@
 
 On pushes to `main`, [Wax](../wax.json) reads Conventional Commits
 since the last immutable release and plans the next `v` tag. When there is a
-version to publish, [CI](../.github/workflows/ci.yml) first checks the Kotlin SDK
-and compiles the Android clients on that commit. Pull requests skip the Android
-build and the Kotlin 2.3 consumer. A `fix:` or
-`perf:` publishes a patch, `feat:` a minor version and a breaking change a major
-version. Published versions stay on Maven Central.
+version to publish, [CI](../.github/workflows/ci.yml) first checks the SDK on that
+commit and runs the [packaged consumer](../testing/consumer). Pull requests skip
+the consumer. A `fix:` or `perf:` publishes a patch, `feat:` a minor version and
+a breaking change a major version. Published versions stay on Maven Central.
 
 Before switching on Wax, require verified commit signatures on `main` and
 `v*` tags. Allow new tags so the workflow token can create them. Block tag
