@@ -10,67 +10,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
 import java.net.Proxy
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 internal val offline = java.lang.Boolean.getBoolean("putemu")
-
-private fun putemuMinimumVersion(): String {
-    val file = File(".putemu-version")
-    check(file.isFile) { "missing .putemu-version" }
-    return file.readText().trim().also { check(it.isNotEmpty()) { ".putemu-version is empty" } }
-}
-
-private fun putemuVersionSupported(
-    output: String,
-    minimum: String,
-): Boolean {
-    val match = Regex("""^putemu (\d+)\.(\d+)\.(\d+)$""").matchEntire(output.trim()) ?: return false
-    val found = match.destructured.toList().map { it.toInt() }
-    val required = minimum.split(".").map { it.toInt() }
-    for (index in required.indices) {
-        if (found[index] != required[index]) return found[index] > required[index]
-    }
-    return true
-}
-
-private fun requirePutemu() {
-    val minimum = putemuMinimumVersion()
-    val outputFile = File.createTempFile("putemu-version", ".txt")
-    val output =
-        try {
-            val process =
-                ProcessBuilder("putemu", "--version")
-                    .redirectErrorStream(true)
-                    .redirectOutput(outputFile)
-                    .start()
-            val exited = process.waitFor(10, TimeUnit.SECONDS)
-            when {
-                !exited -> {
-                    process.destroyForcibly()
-                    "putemu --version timed out"
-                }
-
-                process.exitValue() != 0 -> {
-                    val text = outputFile.readText().trim()
-                    "putemu --version failed: ${text.ifEmpty { "exit ${process.exitValue()}" }}"
-                }
-
-                else -> {
-                    outputFile.readText().trim()
-                }
-            }
-        } catch (error: java.io.IOException) {
-            error.message ?: error.toString()
-        } finally {
-            outputFile.delete()
-        }
-    check(putemuVersionSupported(output, minimum)) {
-        "putemu $minimum or newer required; found ${output.ifEmpty { "putemu not found" }}"
-    }
-}
 
 /**
  * Runs putemu as a direct child that cannot outlive this JVM. SIGKILL and `Runtime.halt` skip shutdown hooks, and Gradle
@@ -93,7 +37,6 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
         return
     }
 
-    requirePutemu()
     val process =
         ProcessBuilder("sh", "-c", startPutemu)
             .redirectError(ProcessBuilder.Redirect.INHERIT)
