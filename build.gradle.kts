@@ -124,13 +124,13 @@ tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     }
 }
 
-tasks.register<Test>("putemuTest") {
-    description = "Run selected SDK tests against a local putemu"
+tasks.register<Test>("putilatorTest") {
+    description = "Run selected SDK tests against a local putilator"
     group = "verification"
     testClassesDirs = liveTestSourceSet.output.classesDirs
     classpath = liveTestSourceSet.runtimeClasspath
-    useJUnitPlatform { includeTags("putemu") }
-    systemProperty("putemu", "true")
+    useJUnitPlatform { includeTags("putilator") }
+    systemProperty("putilator", "true")
     outputs.upToDateWhen { false }
 }
 

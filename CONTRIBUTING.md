@@ -10,7 +10,7 @@ Install a Java runtime from [.java-version](./.java-version) and Node from the
 ```bash
 ./gradlew verify            # local and CI gate
 ./gradlew test              # unit suite only
-./gradlew putemuTest        # opt-in, offline; needs putemu on PATH
+./gradlew putilatorTest     # opt-in, offline; needs putilator on PATH
 ./gradlew liveTest          # opt-in, real put.io API; excludes error-path probes
 ./gradlew liveErrorPathTest # opt-in live tests that intentionally trigger 4xx responses
 ```
@@ -21,7 +21,7 @@ Install a Java runtime from [.java-version](./.java-version) and Node from the
 - The coverage floor and task graph live in [build.gradle.kts](./build.gradle.kts).
 - [CI](./.github/workflows/ci.yml) also checks relative Markdown links and anchors, which `verify` does not.
 
-`putemuTest` starts a fresh [putemu](https://github.com/putdotio/putio-emulator)
+`putilatorTest` starts a fresh [putilator](https://github.com/putdotio/putio-emulator)
 on loopback for each test. It ignores live credentials and `.env` files.
 
 ## Live environment

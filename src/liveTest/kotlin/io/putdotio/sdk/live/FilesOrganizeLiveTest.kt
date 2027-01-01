@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 class FilesOrganizeLiveTest {
     @Test
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `rename move sort and shared-with work on disposable folders`() {
         runBlocking {
             withClient { sdk ->

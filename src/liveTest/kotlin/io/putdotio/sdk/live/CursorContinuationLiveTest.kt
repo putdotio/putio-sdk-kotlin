@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 class CursorContinuationLiveTest {
     @Test
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `files cursors continue without sdk interpretation`() {
         runBlocking {
             withClient { sdk ->
@@ -49,7 +49,7 @@ class CursorContinuationLiveTest {
 
     @Test
     @org.junit.jupiter.api.Tag("error-path")
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `invalid cursors retain continuation operation context`() {
         runBlocking {
             withClient { sdk ->

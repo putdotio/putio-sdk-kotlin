@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 
 class FilesWatchStatusLiveTest {
     @Test
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `watch status marks uploaded videos by ids and by cursor`() {
         runBlocking {
             withClient { sdk ->

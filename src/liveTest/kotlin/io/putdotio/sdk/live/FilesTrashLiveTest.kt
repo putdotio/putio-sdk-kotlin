@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 class FilesTrashLiveTest {
     @Test
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `files search returns stable live results`() {
         runBlocking {
             withClient { sdk ->
@@ -37,7 +37,7 @@ class FilesTrashLiveTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `files and trash flows work with disposable data`() {
         runBlocking {
             val folderName = LiveSupport.uniqueName("putio-kotlin-live")
