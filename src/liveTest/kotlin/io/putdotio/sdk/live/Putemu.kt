@@ -23,7 +23,10 @@ private fun putemuMinimumVersion(): String {
     return file.readText().trim().also { check(it.isNotEmpty()) { ".putemu-version is empty" } }
 }
 
-internal fun putemuVersionSupported(output: String, minimum: String): Boolean {
+internal fun putemuVersionSupported(
+    output: String,
+    minimum: String,
+): Boolean {
     val match = Regex("""^putemu (\d+)\.(\d+)\.(\d+)$""").matchEntire(output.trim()) ?: return false
     val found = match.destructured.toList().map { it.toInt() }
     val required = minimum.split(".").map { it.toInt() }
@@ -38,15 +41,25 @@ private fun requirePutemu() {
     val output =
         try {
             val process = ProcessBuilder("putemu", "--version").redirectErrorStream(true).start()
-            val text = process.inputStream.bufferedReader().use { it.readText() }.trim()
+            val text =
+                process.inputStream
+                    .bufferedReader()
+                    .use { it.readText() }
+                    .trim()
             val exited = process.waitFor(10, TimeUnit.SECONDS)
             when {
                 !exited -> {
                     process.destroyForcibly()
                     "putemu --version timed out"
                 }
-                process.exitValue() != 0 -> "putemu --version failed: ${text.ifEmpty { "exit ${process.exitValue()}" }}"
-                else -> text
+
+                process.exitValue() != 0 -> {
+                    "putemu --version failed: ${text.ifEmpty { "exit ${process.exitValue()}" }}"
+                }
+
+                else -> {
+                    text
+                }
             }
         } catch (error: java.io.IOException) {
             error.message ?: error.toString()
