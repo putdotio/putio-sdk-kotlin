@@ -16,6 +16,34 @@ import java.util.concurrent.TimeUnit
 
 internal val offline = java.lang.Boolean.getBoolean("putemu")
 
+private const val PUTEMU_MIN_VERSION = "0.11.0"
+
+internal fun putemuVersionSupported(output: String): Boolean {
+    val match = Regex("""^putemu (\d+)\.(\d+)\.(\d+)$""").matchEntire(output.trim()) ?: return false
+    val found = match.destructured.toList().map { it.toInt() }
+    val minimum = PUTEMU_MIN_VERSION.split(".").map { it.toInt() }
+    for (index in minimum.indices) {
+        if (found[index] != minimum[index]) return found[index] > minimum[index]
+    }
+    return true
+}
+
+private fun requirePutemu() {
+    val output =
+        try {
+            val process = ProcessBuilder("putemu", "--version").redirectErrorStream(true).start()
+            val line = process.inputStream.bufferedReader().use { it.readLine() }.orEmpty().trim()
+            val exited = process.waitFor(10, TimeUnit.SECONDS)
+            if (!exited) process.destroyForcibly()
+            if (exited && process.exitValue() == 0) line else ""
+        } catch (_: java.io.IOException) {
+            ""
+        }
+    check(putemuVersionSupported(output)) {
+        "putemu $PUTEMU_MIN_VERSION or newer required; found ${output.ifEmpty { "putemu not found" }}"
+    }
+}
+
 /**
  * Runs putemu as a direct child that cannot outlive this JVM. SIGKILL and `Runtime.halt` skip shutdown hooks, and Gradle
  * waits while a putemu left behind holds the worker's stderr.
@@ -37,6 +65,7 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
         return
     }
 
+    requirePutemu()
     val process =
         ProcessBuilder("sh", "-c", startPutemu)
             .redirectError(ProcessBuilder.Redirect.INHERIT)

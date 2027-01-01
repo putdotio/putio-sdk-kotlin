@@ -2,14 +2,15 @@
 
 ## Setup
 
-Install a Java `21` runtime and Node `^20.19.0` or `>=22.12.0` (for `oxfmt`).
+Install a Java runtime from [.java-version](./.java-version) and Node from the
+`engines` field in [package.json](./package.json) (for `oxfmt`).
 
 ## Checks
 
 ```bash
 ./gradlew verify            # local and CI gate
 ./gradlew test              # unit suite only
-./gradlew putemuTest        # opt-in, offline; needs putemu 0.11.0 on PATH
+./gradlew putemuTest        # opt-in, offline; needs putemu on PATH (minimum checked in Putemu.kt)
 ./gradlew liveTest          # opt-in, real put.io API; excludes error-path probes
 ./gradlew liveErrorPathTest # opt-in live tests that intentionally trigger 4xx responses
 ```
@@ -21,7 +22,9 @@ Install a Java `21` runtime and Node `^20.19.0` or `>=22.12.0` (for `oxfmt`).
 - [CI](./.github/workflows/ci.yml) also checks relative Markdown links and anchors, which `verify` does not.
 
 `putemuTest` starts a fresh [putemu](https://github.com/putdotio/homebrew-tap/releases/tag/putemu-v0.11.0)
-on loopback for each test. It ignores live credentials and `.env` files.
+on loopback for each test. The minimum version is enforced in
+[Putemu.kt](./src/liveTest/kotlin/io/putdotio/sdk/live/Putemu.kt). It ignores
+live credentials and `.env` files.
 
 ## Live environment
 
