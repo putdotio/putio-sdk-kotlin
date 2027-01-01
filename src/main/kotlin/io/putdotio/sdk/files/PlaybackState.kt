@@ -12,6 +12,8 @@ public sealed interface PlaybackState {
     public data object Played : PlaybackState
 }
 
+private val PLAYED_MARKER: Double = "1".toDouble()
+
 private const val DEFAULT_PLAYED_THRESHOLD_PERCENT: Int = 90
 
 /**
@@ -30,7 +32,7 @@ public fun playbackState(
     if (startFrom == null || !startFrom.isFinite() || startFrom < 1.0) return PlaybackState.Unplayed
     val threshold = playedThresholdPercent?.takeIf { it in 0..100 } ?: DEFAULT_PLAYED_THRESHOLD_PERCENT
     return when {
-        startFrom == 1.0 -> PlaybackState.Unplayed
+        startFrom == PLAYED_MARKER -> PlaybackState.Played
         threshold == 0 -> PlaybackState.Played
         else -> PlaybackState.Started(startFrom.toLong())
     }
