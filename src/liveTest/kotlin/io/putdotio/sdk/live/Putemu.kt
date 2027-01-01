@@ -32,12 +32,18 @@ private fun requirePutemu() {
     val output =
         try {
             val process = ProcessBuilder("putemu", "--version").redirectErrorStream(true).start()
-            val line = process.inputStream.bufferedReader().use { it.readLine() }.orEmpty().trim()
+            val text = process.inputStream.bufferedReader().use { it.readText() }.trim()
             val exited = process.waitFor(10, TimeUnit.SECONDS)
-            if (!exited) process.destroyForcibly()
-            if (exited && process.exitValue() == 0) line else ""
-        } catch (_: java.io.IOException) {
-            ""
+            when {
+                !exited -> {
+                    process.destroyForcibly()
+                    "putemu --version timed out"
+                }
+                process.exitValue() != 0 -> "putemu --version failed: ${text.ifEmpty { "exit ${process.exitValue()}" }}"
+                else -> text
+            }
+        } catch (error: java.io.IOException) {
+            error.message ?: error.toString()
         }
     check(putemuVersionSupported(output)) {
         "putemu $PUTEMU_MIN_VERSION or newer required; found ${output.ifEmpty { "putemu not found" }}"
