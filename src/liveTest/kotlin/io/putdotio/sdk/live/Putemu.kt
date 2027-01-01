@@ -10,25 +10,31 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.net.Proxy
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 internal val offline = java.lang.Boolean.getBoolean("putemu")
 
-private const val PUTEMU_MIN_VERSION = "0.11.0"
+private fun putemuMinimumVersion(): String {
+    val file = File(".putemu-version")
+    check(file.isFile) { "missing .putemu-version" }
+    return file.readText().trim().also { check(it.isNotEmpty()) { ".putemu-version is empty" } }
+}
 
-internal fun putemuVersionSupported(output: String): Boolean {
+internal fun putemuVersionSupported(output: String, minimum: String): Boolean {
     val match = Regex("""^putemu (\d+)\.(\d+)\.(\d+)$""").matchEntire(output.trim()) ?: return false
     val found = match.destructured.toList().map { it.toInt() }
-    val minimum = PUTEMU_MIN_VERSION.split(".").map { it.toInt() }
-    for (index in minimum.indices) {
-        if (found[index] != minimum[index]) return found[index] > minimum[index]
+    val required = minimum.split(".").map { it.toInt() }
+    for (index in required.indices) {
+        if (found[index] != required[index]) return found[index] > required[index]
     }
     return true
 }
 
 private fun requirePutemu() {
+    val minimum = putemuMinimumVersion()
     val output =
         try {
             val process = ProcessBuilder("putemu", "--version").redirectErrorStream(true).start()
@@ -45,8 +51,8 @@ private fun requirePutemu() {
         } catch (error: java.io.IOException) {
             error.message ?: error.toString()
         }
-    check(putemuVersionSupported(output)) {
-        "putemu $PUTEMU_MIN_VERSION or newer required; found ${output.ifEmpty { "putemu not found" }}"
+    check(putemuVersionSupported(output, minimum)) {
+        "putemu $minimum or newer required; found ${output.ifEmpty { "putemu not found" }}"
     }
 }
 
