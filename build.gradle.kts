@@ -24,7 +24,12 @@ group = "io.put"
 // Wax supplies the version for the isolated Maven local repository.
 version = providers.gradleProperty("version").orNull?.takeUnless { it == "unspecified" } ?: "0.1.0-SNAPSHOT"
 val javaVersion =
-    providers.fileContents(layout.projectDirectory.file(".java-version")).asText.get().trim().toIntOrNull()
+    providers
+        .fileContents(layout.projectDirectory.file(".java-version"))
+        .asText
+        .get()
+        .trim()
+        .toIntOrNull()
         ?: error(".java-version must contain a Java feature version")
 
 repositories {
