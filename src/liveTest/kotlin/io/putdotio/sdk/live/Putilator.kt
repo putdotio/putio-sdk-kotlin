@@ -14,21 +14,21 @@ import java.net.Proxy
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
-internal val offline = java.lang.Boolean.getBoolean("putemu")
+internal val offline = java.lang.Boolean.getBoolean("putilator")
 
 /**
- * Runs putemu as a direct child that cannot outlive this JVM. SIGKILL and `Runtime.halt` skip shutdown hooks, and Gradle
- * waits while a putemu left behind holds the worker's stderr.
+ * Runs putilator as a direct child that cannot outlive this JVM. SIGKILL and `Runtime.halt` skip shutdown hooks, and Gradle
+ * waits while a putilator left behind holds the worker's stderr.
  *
- * Only this JVM can write to fd 3, so `read` ends when the JVM does, or when the JVM closes the pipe after putemu ended.
- * A new `sh` then reads its current parent. If that is no longer putemu, its PID may belong to another process.
- * On Ctrl-C, Gradle sends TERM to the watcher too. It ignores that, because putemu may still have to be killed.
+ * Only this JVM can write to fd 3, so `read` ends when the JVM does, or when the JVM closes the pipe after putilator ended.
+ * A new `sh` then reads its current parent. If that is no longer putilator, its PID may belong to another process.
+ * On Ctrl-C, Gradle sends TERM to the watcher too. It ignores that, because putilator may still have to be killed.
  */
-private val startPutemu =
+private val startPutilator =
     """
     exec 3<&0 </dev/null
     { trap '' TERM; read -r _ <&3; exec sh -c '[ "${'$'}PPID" = "$1" ] && kill -KILL "$1"' sh $$; } >/dev/null 2>&1 &
-    exec putemu start --json --port 0 3<&-
+    exec putilator start --json --port 0 3<&-
     """.trimIndent()
 
 internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
@@ -38,7 +38,7 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
     }
 
     val process =
-        ProcessBuilder("sh", "-c", startPutemu)
+        ProcessBuilder("sh", "-c", startPutilator)
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .start()
     try {
@@ -48,7 +48,7 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
                     .supplyAsync { process.inputStream.bufferedReader().readLine() }
                     .completeOnTimeout(null, 10, TimeUnit.SECONDS)
                     .join(),
-            ) { "putemu exited before startup or took over 10 seconds" }
+            ) { "putilator exited before startup or took over 10 seconds" }
         val startup = Json.parseToJsonElement(line).jsonObject
         val origin = startup.getValue("url").jsonPrimitive.content
         require(origin.matches(Regex("""http://127\.0\.0\.1:\d+""")))
@@ -66,7 +66,7 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
                 .followRedirects(false)
                 .addInterceptor { chain ->
                     val request = chain.request()
-                    require(request.url.toString().startsWith("$origin/")) { "Expected a request to putemu" }
+                    require(request.url.toString().startsWith("$origin/")) { "Expected a request to putilator" }
                     chain.proceed(request)
                 }.build()
         try {
@@ -81,7 +81,7 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
         }
     } finally {
         try {
-            // `process.destroy()` also closes the pipe, which would end putemu before it can stop by itself.
+            // `process.destroy()` also closes the pipe, which would end putilator before it can stop by itself.
             process.toHandle().destroy()
             if (!process.waitFor(10, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
         } finally {
@@ -90,7 +90,7 @@ internal suspend fun withClient(test: suspend (PutioClient) -> Unit) {
     }
 }
 
-/** putemu can answer 200 and still ignore an option, so only its log shows that it knew every request. */
+/** putilator can answer 200 and still ignore an option, so only its log shows that it knew every request. */
 private fun checkLog(
     http: OkHttpClient,
     origin: String,
@@ -99,22 +99,22 @@ private fun checkLog(
     val request =
         Request
             .Builder()
-            .url("$origin/_putemu/log")
+            .url("$origin/_putilator/log")
             .header("Authorization", "Bearer $secret")
             .build()
     val log =
         http.newCall(request).execute().use { response ->
-            check(response.code == 200) { "putemu log returned HTTP ${response.code}" }
+            check(response.code == 200) { "putilator log returned HTTP ${response.code}" }
             Json.parseToJsonElement(response.body.string()).jsonObject
         }
     val dropped = log.getValue("dropped").jsonPrimitive.int
-    check(dropped == 0) { "putemu dropped $dropped requests from its log" }
+    check(dropped == 0) { "putilator dropped $dropped requests from its log" }
     val requests = log.getValue("requests").jsonArray.map { it.jsonObject }
-    check(requests.isNotEmpty()) { "putemu logged no requests" }
+    check(requests.isNotEmpty()) { "putilator logged no requests" }
     val shown = setOf("method", "path", "status", "unknown_options")
     val unknown =
         requests
             .filter { it.getValue("unknown").jsonPrimitive.boolean }
             .map { entry -> entry.filterKeys { it in shown } }
-    check(unknown.isEmpty()) { "putemu does not know every request or option: $unknown" }
+    check(unknown.isEmpty()) { "putilator does not know every request or option: $unknown" }
 }

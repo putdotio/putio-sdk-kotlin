@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 class SharingLiveTest {
     @Test
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `shared files and active public shares can be listed`() {
         runBlocking {
             withClient { sdk ->

@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class AccountLiveTest {
     @Test
-    @org.junit.jupiter.api.Tag("putemu")
+    @org.junit.jupiter.api.Tag("putilator")
     fun `account info and settings decode from the live API`() {
         runBlocking {
             withClient { sdk ->

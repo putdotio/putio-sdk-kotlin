@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 
 class FilesUploadLiveTest {
     @Test
-    @Tag("putemu")
+    @Tag("putilator")
     fun `upload saves a file in a disposable folder`() {
         runBlocking {
             withClient { sdk ->
