@@ -118,6 +118,7 @@ class DeviceCodeAuthTest {
         withServer { server ->
             server.enqueue(json(CODE_ENVELOPE))
             server.enqueue(json("""{"status":"OK","oauth_token":"tok-late"}"""))
+            server.enqueue(json("""{"status":"OK"}"""))
 
             val time = TestTimeSource()
             // The poll itself takes longer than the whole budget.
@@ -451,6 +452,7 @@ class DeviceCodeAuthTest {
             server.enqueue(json("""{"status":"OK","oauth_token":"tok-1"}"""))
             server.enqueue(json("""{"status":"OK","result":true,"user_id":7}"""))
             server.enqueue(json("""{"status":"ERROR","status_code":503,"error_type":"DOWN"}""", 503))
+            server.enqueue(json("""{"status":"OK"}"""))
 
             val (orchestrator, _) = orchestrator(server)
             val states = runBlocking { orchestrator.link(fastOptions).toList() }
