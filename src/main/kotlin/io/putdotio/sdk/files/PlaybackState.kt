@@ -30,7 +30,7 @@ public fun playbackState(
     if (startFrom == null || !startFrom.isFinite() || startFrom < 1.0) return PlaybackState.Unplayed
     val threshold = playedThresholdPercent?.takeIf { it in 0..100 } ?: DEFAULT_PLAYED_THRESHOLD_PERCENT
     return when {
-        startFrom == 1.0 -> PlaybackState.Played
+        startFrom == 1.0 -> PlaybackState.Unplayed
         threshold == 0 -> PlaybackState.Played
         else -> PlaybackState.Started(startFrom.toLong())
     }
