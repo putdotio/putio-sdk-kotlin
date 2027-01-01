@@ -84,6 +84,15 @@ jobs:
       - name: Verify repository
         run: ./gradlew verify
 
+      - name: Print the slowest tests
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          t = [(float(c.get("time")), c.get("classname"), c.get("name")) for f in glob.glob("build/test-results/test/*.xml") for c in E.parse(f).iter("testcase")]
+          print("SUM", sum(x[0] for x in t))
+          for x in sorted(t)[-12:]: print("SLOW", *x)
+          PY
+
       - name: Exercise the Maven publication checks
         run: |
           python3 scripts/test-central.py

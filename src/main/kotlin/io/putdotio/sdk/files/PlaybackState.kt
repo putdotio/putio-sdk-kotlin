@@ -12,7 +12,7 @@ public sealed interface PlaybackState {
     public data object Played : PlaybackState
 }
 
-private val PLAYED_MARKER: Double = "1".toDouble()
+private val PLAYED_MARKER: Double = "1.0".toDouble()
 
 private const val DEFAULT_PLAYED_THRESHOLD_PERCENT: Int = 90
 
