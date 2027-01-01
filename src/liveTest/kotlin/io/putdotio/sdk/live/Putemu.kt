@@ -23,7 +23,7 @@ private fun putemuMinimumVersion(): String {
     return file.readText().trim().also { check(it.isNotEmpty()) { ".putemu-version is empty" } }
 }
 
-internal fun putemuVersionSupported(
+private fun putemuVersionSupported(
     output: String,
     minimum: String,
 ): Boolean {
@@ -38,14 +38,14 @@ internal fun putemuVersionSupported(
 
 private fun requirePutemu() {
     val minimum = putemuMinimumVersion()
+    val outputFile = File.createTempFile("putemu-version", ".txt")
     val output =
         try {
-            val process = ProcessBuilder("putemu", "--version").redirectErrorStream(true).start()
-            val text =
-                process.inputStream
-                    .bufferedReader()
-                    .use { it.readText() }
-                    .trim()
+            val process =
+                ProcessBuilder("putemu", "--version")
+                    .redirectErrorStream(true)
+                    .redirectOutput(outputFile)
+                    .start()
             val exited = process.waitFor(10, TimeUnit.SECONDS)
             when {
                 !exited -> {
@@ -54,15 +54,18 @@ private fun requirePutemu() {
                 }
 
                 process.exitValue() != 0 -> {
+                    val text = outputFile.readText().trim()
                     "putemu --version failed: ${text.ifEmpty { "exit ${process.exitValue()}" }}"
                 }
 
                 else -> {
-                    text
+                    outputFile.readText().trim()
                 }
             }
         } catch (error: java.io.IOException) {
             error.message ?: error.toString()
+        } finally {
+            outputFile.delete()
         }
     check(putemuVersionSupported(output, minimum)) {
         "putemu $minimum or newer required; found ${output.ifEmpty { "putemu not found" }}"
