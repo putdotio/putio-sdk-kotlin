@@ -92,8 +92,16 @@ jobs:
 
       # Slow: runs before a release and on manual runs.
       - name: Run a Kotlin 2.3 consumer against the packaged SDK
-        if: github.event_name != 'pull_request'
         run: ./gradlew -p testing/consumer run -Dmaven.repo.local="$RUNNER_TEMP/maven"
+
+      - name: Prove that a new state fails the consumer
+        run: |
+          sed -i 's/^    public data object Requesting : DeviceCodeAuthState$/&\n\n    public data object Planted : DeviceCodeAuthState/' src/main/kotlin/io/putdotio/sdk/auth/DeviceCodeAuth.kt
+          git diff --exit-code && exit 1
+          ./gradlew publishToMavenLocal -Pversion=1.2.3 -Dmaven.repo.local="$RUNNER_TEMP/maven" --no-configuration-cache
+          if ./gradlew -p testing/consumer run -Dmaven.repo.local="$RUNNER_TEMP/maven"; then exit 1; fi
+          git checkout src
+          echo PROVED
 
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
