@@ -90,7 +90,9 @@ jobs:
           ./gradlew publishToMavenLocal -Pversion=1.2.3 -Dmaven.repo.local="$RUNNER_TEMP/maven" --no-configuration-cache
           python3 scripts/test-publication.py "$RUNNER_TEMP/maven" 1.2.3
 
+      # Slow: runs before a release and on manual runs.
       - name: Run a Kotlin 2.3 consumer against the packaged SDK
+        if: github.event_name != 'pull_request'
         run: ./gradlew -p testing/consumer run -Dmaven.repo.local="$RUNNER_TEMP/maven"
 
       - name: Check Markdown links
